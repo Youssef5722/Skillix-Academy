@@ -28,6 +28,8 @@ const fileFilter = (req, file, cb) => {
 };
 
 // ⚙️ إنشاء instance من multer
-const upload = multer({ storage, fileFilter });
+const maxSize = parseInt(process.env.MAX_FILE_SIZE_MB || '5') * 1024 * 1024;
+
+const upload = multer({ storage, fileFilter, limits: { fileSize: maxSize } });
 
 export default upload;

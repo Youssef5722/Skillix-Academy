@@ -1,0 +1,13 @@
+{
+  "testEnvironment": "node",
+  "globalSetup": "./__tests__/setup/jest.setup.js",
+  "globalTeardown": "./__tests__/setup/jest.teardown.js",
+  "collectCoverage": true,
+  "coverageDirectory": "coverage",
+  "coverageThreshold": {
+    "global": { "lines": 80, "functions": 80, "branches": 70 }
+  },
+  "testMatch": ["**/__tests__/**/*.test.js"],
+  "transform": { "^.+\\.js$": "babel-jest" },
+  "testTimeout": 30000
+}

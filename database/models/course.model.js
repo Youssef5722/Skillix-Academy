@@ -20,7 +20,7 @@ const CourseSchema = new Schema({
   category: { type: String, index: true },
   difficulty: { type: String, enum: ['beginner','intermediate','advanced'], default: 'beginner' },
   price: { type: Number, default: 0 },
-  currency: { type: String, default: 'EGY' },
+  currency: { type: String, default: 'EGP' },
   isActive: { type: Boolean, default: true },
   instructor: InstructorSub,
   prerequisites: [String],

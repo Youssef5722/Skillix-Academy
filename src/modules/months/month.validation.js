@@ -142,22 +142,19 @@ export const queryMonthSchema = Joi.object({
 
 // Schema for params validation
 export const paramsMonthSchema = Joi.object({
-  id: Joi.string().hex().length(24).required()
+  id: Joi.string().hex().length(24)
     .messages({
       'string.hex': 'id must be a valid ObjectId',
-      'string.length': 'id must be 24 characters long',
-      'any.required': 'id is required'
+      'string.length': 'id must be 24 characters long'
     }),
-  levelId: Joi.string().hex().length(24).required()
+  levelId: Joi.string().hex().length(24)
     .messages({
       'string.hex': 'levelId must be a valid ObjectId',
-      'string.length': 'levelId must be 24 characters long',
-      'any.required': 'levelId is required'
+      'string.length': 'levelId must be 24 characters long'
     }),
-  courseId: Joi.string().hex().length(24).required()
+  courseId: Joi.string().hex().length(24)
     .messages({
       'string.hex': 'courseId must be a valid ObjectId',
-      'string.length': 'courseId must be 24 characters long',
-      'any.required': 'courseId is required'
+      'string.length': 'courseId must be 24 characters long'
     })
 });

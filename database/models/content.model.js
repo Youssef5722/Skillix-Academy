@@ -23,7 +23,7 @@ const ContentSchema = new Schema({
   contentType: { type: String, enum: ['video','pdf','audio','link','text','quiz','assignment'], required: true, index: true },
   title: { type: String, required: true },
   description: String,
-  order: { type: Number,required: true, default: 1,unique: true,index: true, },
+  order: { type: Number, required: true, default: 1 },
 
   // flexible content payload (only some fields used depending on contentType)
   payload: {

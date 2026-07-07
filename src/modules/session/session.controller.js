@@ -53,10 +53,7 @@ export const updateSession = catchAsyncError(async (req, res, next) => {
 
   await session.save();
 
-  return res.status(200).json({
-    message: 'success',
-    session
-  });
+  return res.status(200).json({ success: true, data: { session } });
 });
 
 // Delete a session
@@ -69,10 +66,7 @@ export const deleteSession = catchAsyncError(async (req, res, next) => {
   }
 
   await SessionModel.findByIdAndDelete(id);
-  return res.status(200).json({
-    message: 'success',
-    deletedSession: session
-  });
+  return res.status(200).json({ success: true, data: { deletedSession: session } });
 });
 
 // Get sessions by month
@@ -91,10 +85,7 @@ export const getSessionsByMonth = catchAsyncError(async (req, res, next) => {
     .select("-__v")
     .sort({ sessionNumber: 1 });
 
-  res.json({
-    message: "success",
-    sessions
-  });
+  return res.status(200).json({ success: true, data: { sessions } });
 });
 
 // Get sessions by level
@@ -113,10 +104,7 @@ export const getSessionsByLevel = catchAsyncError(async (req, res, next) => {
     .select("-__v")
     .sort({ order: 1 });
 
-  res.json({
-    message: "success",
-    sessions
-  });
+  return res.status(200).json({ success: true, data: { sessions } });
 });
 
 // Get sessions by course
@@ -135,10 +123,7 @@ export const getSessionsByCourse = catchAsyncError(async (req, res, next) => {
     .select("-__v")
     .sort({ order: 1 });
 
-  res.json({
-    message: "success",
-    sessions
-  });
+  return res.status(200).json({ success: true, data: { sessions } });
 });
 
 // Get session by ID
@@ -155,8 +140,5 @@ export const getSessionById = catchAsyncError(async (req, res, next) => {
     return next(new AppError('Session not found', 404));
   }
 
-  res.json({
-    message: "success",
-    session
-  });
+  return res.status(200).json({ success: true, data: { session } });
 });

@@ -1,11 +1,14 @@
 import Joi from 'joi';
-
+import DOMPurify from 'isomorphic-dompurify';
 // Regular expressions
 const phoneRegex = /^01[0-2,5]{1}[0-9]{8}$/; // مثال لمصر: 01xxxxxxxxx
 const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d@$!%*#?&]{8,}$/; // 8+ أحرف، حرف ورقم على الأقل
 
 export const registerSchema = Joi.object({
-  name: Joi.string().trim().min(2).max(50).required(),
+  name: Joi.string().trim().min(2).max(50).custom((value, helpers) => {
+    const clean = DOMPurify.sanitize(value);
+    return clean;
+  }).required(),
   email: Joi.string().email().lowercase().trim().required(),
   password: Joi.string().pattern(passwordRegex)
     .required()
@@ -21,7 +24,10 @@ export const registerSchema = Joi.object({
   dateOfBirth: Joi.date().less('now').required()
 });
 export const updateSchema = Joi.object({
-  name: Joi.string().trim().min(2).max(50).optional(),
+  name: Joi.string().trim().min(2).max(50).custom((value, helpers) => {
+    const clean = DOMPurify.sanitize(value);
+    return clean;
+  }).optional(),
   email: Joi.string().email().lowercase().trim().optional(),
   password: Joi.string().pattern(passwordRegex)
     .optional()

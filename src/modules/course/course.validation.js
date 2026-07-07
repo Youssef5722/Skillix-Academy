@@ -7,8 +7,8 @@ export const createCourseSchema = Joi.object({
   thumbnail: Joi.string().uri().allow('', null),
   category: Joi.string().min(2).max(50).required(),
   difficulty: Joi.string().valid('beginner', 'intermediate', 'advanced').default('beginner'),
-  price: Joi.number().min(0).default(0),
-  currency: Joi.string().default('EGY'),
+  price: Joi.number().min(0).default(0).required(),
+  currency: Joi.string().default('EGP'),
   instructor: Joi.object({
     id: Joi.string().hex().length(24),
     name: Joi.string().allow('', null),
@@ -40,11 +40,11 @@ export const createCourseSchema = Joi.object({
   }),
     allowedDays: Joi.array()
     .items(Joi.number().integer().min(0).max(6))
-    .min(1)
+    .length(2)
     .unique()
     .required()
     .messages({
-      'array.min': 'اختر يوم/أيام واحدة على الأقل.',
+      'array.length': 'You must specify exactly 2 days per week (2 days × 4 weeks = 8 sessions/month).',
       'number.base': 'يجب أن تكون أيام الأسبوع أرقاماً بين 0 و6.'
     })
 });
@@ -65,5 +65,14 @@ export const updateCourseSchema = Joi.object({
   }).allow(null),
   prerequisites: Joi.array().items(Joi.string()).default([]),
   learningOutcomes: Joi.array().items(Joi.string()).default([]),
-  tags: Joi.array().items(Joi.string()).default([])
+  tags: Joi.array().items(Joi.string()).default([]),
+  allowedDays: Joi.array()
+    .items(Joi.number().integer().min(0).max(6))
+    .length(2)
+    .unique()
+    .optional()
+    .messages({
+      'array.length': 'You must specify exactly 2 days per week (2 days × 4 weeks = 8 sessions/month).',
+      'number.base': 'يجب أن تكون أيام الأسبوع أرقاماً بين 0 و6.'
+    })
 });

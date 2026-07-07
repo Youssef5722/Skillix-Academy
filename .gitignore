@@ -1,0 +1,13 @@
+node_modules/
+.env
+.env.local
+.env.production
+.env.test
+uploads/
+*.log
+
+# Testing
+coverage/
+
+# Misc
+.DS_Store

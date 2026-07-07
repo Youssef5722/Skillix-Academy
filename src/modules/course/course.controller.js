@@ -21,7 +21,7 @@ export const createCourse = catchAsyncError(async (req, res, next) => {
     endDate,
     tags,
     allowedDays,
-    mata
+    meta
   } = req.body;
 
   // تنقية المدخلات من أي محتوى ضار
@@ -66,14 +66,11 @@ export const createCourse = catchAsyncError(async (req, res, next) => {
     startDate,
     endDate,
     allowedDays,
-    mata,
+    meta,
     createdBy: req.user._id
   });
 
-  return res.status(201).json({
-    message: 'success',
-    course
-  });
+  return res.status(201).json({ success: true, data: { course } });
 });
 
 // تحديث الكورس مع تنقية المدخلات
@@ -86,7 +83,8 @@ export const updateCourse = catchAsyncError(async (req, res, next) => {
     category,
     prerequisites,
     learningOutcomes,
-    tags
+    tags,
+    allowedDays
   } = req.body;
 
   const course = await CourseModel.findById(id);
@@ -102,6 +100,7 @@ export const updateCourse = catchAsyncError(async (req, res, next) => {
   if (prerequisites) course.prerequisites = prerequisites.map(p => DOMPurify.sanitize(p));
   if (learningOutcomes) course.learningOutcomes = learningOutcomes.map(l => DOMPurify.sanitize(l));
   if (tags) course.tags = tags.map(t => DOMPurify.sanitize(t));
+  if (allowedDays) course.allowedDays = allowedDays;
 
   if (slug && slug !== course.slug) {
     const existingCourse = await CourseModel.findOne({ slug });
@@ -113,10 +112,7 @@ export const updateCourse = catchAsyncError(async (req, res, next) => {
 
   await course.save();
 
-  return res.status(200).json({
-    message: 'success',
-    course
-  });
+  return res.status(200).json({ success: true, data: { course } });
 });
 
 // حذف الكورس مع التحقق من الملكية
@@ -131,10 +127,7 @@ export const deleteCourse = catchAsyncError(async (req, res, next) => {
 
   await CourseModel.findByIdAndDelete(id);
 
-  return res.status(200).json({
-    message: 'success',
-    deletedCourse: course
-  });
+  return res.status(200).json({ success: true, data: { deletedCourse: course } });
 });
 
 // الحصول على كل الكورسات
@@ -143,10 +136,7 @@ export const getAllCourses = catchAsyncError(async (req, res, next) => {
     .populate('createdBy', 'name -_id')
     .select("-_id -createdAt -updatedAt -__v -instructor.id");
 
-  res.json({
-    message: "success",
-    courses
-  });
+  return res.status(200).json({ success: true, data: { courses } });
 });
 
 // الحصول على كورسات حسب الفئة
@@ -162,10 +152,7 @@ export const getCoursesByCategory = catchAsyncError(async (req, res, next) => {
     return next(new AppError('Courses not found', 404));
   }
 
-  res.json({
-    message: "success",
-    courses
-  });
+  return res.status(200).json({ success: true, data: { courses } });
 });
 
 // الحصول على كورس بالـ ID
@@ -180,8 +167,5 @@ export const getCourseId = catchAsyncError(async (req, res, next) => {
     return next(new AppError('Course not found', 404));
   }
 
-  res.json({
-    message: "success",
-    course
-  });
+  return res.status(200).json({ success: true, data: { course } });
 });

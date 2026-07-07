@@ -20,21 +20,9 @@ export const protect = async (req, res, next) => {
   }
 };
 
-export const adminOnly = catchAsyncError(async (req, res, next) => {
-  // تحقق من وجود التوكن وصحته
-  const header = req.headers.authorization;
-  if (!header?.startsWith('Bearer ')) return next(new AppError('Not authorized', 401));
-  const token = header.split(' ')[1];
-  let decoded;
-  try {
-    decoded = jwt.verify(token, process.env.JWT_SECRET);
-  } catch (err) {
-    return next(new AppError('Not authorized', 401));
+export const adminOnly = (req, res, next) => {
+  if (!req.user || req.user.role !== 'admin') {
+    return next(new AppError('Access denied. Admins only.', 403));
   }
-  // جلب المستخدم والتحقق من الدور
-  const user = await UserModel.findById(decoded.id);
-  if (!user || !user.isActive) return next(new AppError('User not found', 404));
-  if (user.role !== 'admin') return next(new AppError('Admin only', 403));
-  req.user = user;
-  return next();
-});
+  next();
+};

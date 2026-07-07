@@ -6,6 +6,7 @@ import DOMPurify from 'isomorphic-dompurify';
 import { generateMonthsAndSessions } from '../../utils/scheduleGenerator.js';
 import MonthModel from '../../../database/models/month.model.js';
 import SessionModel from '../../../database/models/session.model.js';
+import ContentModel from '../../../database/models/content.model.js'; // Sprint 4
 
 // إنشاء مستوى جديد
 export const createLevel = catchAsyncError(async (req, res, next) => {
@@ -17,7 +18,7 @@ export const createLevel = catchAsyncError(async (req, res, next) => {
     objectives,
     order,
     durationMonths,
-    mata
+    meta
   } = req.body;
 
   // تنقية المدخلات
@@ -49,7 +50,7 @@ export const createLevel = catchAsyncError(async (req, res, next) => {
     objectives: sanitizedObjectives,
     order: order,
     durationMonths,
-    mata,
+    meta,
     isActive: true,
     startDate: course.startDate // تعيين بداية الليفل كبداية الكورس (يمكنك تعديلها حسب الحاجة)
   });
@@ -95,10 +96,22 @@ export const createLevel = catchAsyncError(async (req, res, next) => {
     }
   }
 
-  return res.status(201).json({
-    message: 'success',
-    level
+  // Sprint 4 — update course meta counters after level creation
+  // Query AFTER save so the new level is included in the total
+  const allLevels = await LevelModel.find({ courseId: level.courseId });
+  const totalDuration = allLevels.reduce((sum, l) => sum + (l.durationMonths || 0), 0);
+  await CourseModel.findByIdAndUpdate(level.courseId, {
+    $inc: { 'meta.levelsCount': 1 },
+    $set: { 'meta.totalDurationMonths': totalDuration },
   });
+
+  // Sprint 4 — set level meta.monthsCount after auto-generation
+  const monthCount = await MonthModel.countDocuments({ levelId: level._id });
+  await LevelModel.findByIdAndUpdate(level._id, {
+    $set: { 'meta.monthsCount': monthCount },
+  });
+
+  return res.status(201).json({ success: true, data: { level } });
 });
 
 // تحديث مستوى
@@ -108,7 +121,7 @@ export const updateLevel = catchAsyncError(async (req, res, next) => {
     title,
     description,
     objectives,
-    mata,
+    meta,
     isActive
   } = req.body;
 
@@ -122,15 +135,12 @@ export const updateLevel = catchAsyncError(async (req, res, next) => {
   if (description) level.description = DOMPurify.sanitize(description);
   if (objectives) level.objectives = objectives.map(obj => DOMPurify.sanitize(obj));
 
-  if (mata !== undefined) level.mata = mata;
+  if (meta !== undefined) level.meta = meta;
   if (isActive !== undefined) level.isActive = isActive;
 
   await level.save();
 
-  return res.status(200).json({
-    message: 'success',
-    level
-  });
+  return res.status(200).json({ success: true, data: { level } });
 });
 // حذف مستوى
 export const deleteLevel = catchAsyncError(async (req, res, next) => {
@@ -141,11 +151,25 @@ export const deleteLevel = catchAsyncError(async (req, res, next) => {
     return next(new AppError('Level not found', 404));
   }
 
+  // Sprint 4 — Phase D: cascade delete children before removing level
+  // Order: Content → Sessions → Months → Level
+  await ContentModel.deleteMany({ levelId: level._id });
+  await SessionModel.deleteMany({ levelId: level._id });
+  await MonthModel.deleteMany({ levelId: level._id });
+
+  // Delete the level itself
   await LevelModel.findByIdAndDelete(id);
-  return res.status(200).json({
-    message: 'success',
-    deletedLevel: level
+
+  // Sprint 4 — Phase C: recalculate course meta counters after level deletion
+  // Query AFTER deletion so the deleted level is excluded from the total
+  const remainingLevels = await LevelModel.find({ courseId: level.courseId });
+  const totalDuration = remainingLevels.reduce((sum, l) => sum + (l.durationMonths || 0), 0);
+  await CourseModel.findByIdAndUpdate(level.courseId, {
+    $inc: { 'meta.levelsCount': -1 },
+    $set: { 'meta.totalDurationMonths': totalDuration },
   });
+
+  return res.status(200).json({ success: true, data: { deletedLevel: level } });
 });
 // الحصول على مستويات كورس معين
 export const getLevelsByCourse = catchAsyncError(async (req, res, next) => {
@@ -160,10 +184,22 @@ export const getLevelsByCourse = catchAsyncError(async (req, res, next) => {
     .select("-_id -createdAt -updatedAt -__v")
     .sort({ order: 1 });
 
-  res.json({
-    message: "success",
-    levels
-  });
+  return res.status(200).json({ success: true, data: { levels } });
+});
+
+// الحصول على مستويات كورس معين بواسطة courseId
+export const getLevelsByCourseId = catchAsyncError(async (req, res, next) => {
+  const { courseId } = req.params;
+  const course = await CourseModel.findById(courseId);
+  if (!course) {
+    return next(new AppError('Course not found', 404));
+  }
+  const levels = await LevelModel.find({ courseId })
+    .populate('courseId', 'title -_id')
+    .select("-_id -createdAt -updatedAt -__v")
+    .sort({ order: 1 });
+
+  return res.status(200).json({ success: true, data: { levels } });
 });
 // الحصول على مستوى بالـ ID
 export const getLevelById = catchAsyncError(async (req, res, next) => {
@@ -177,8 +213,5 @@ export const getLevelById = catchAsyncError(async (req, res, next) => {
     return next(new AppError('Level not found', 404));
   }
 
-  res.json({
-    message: "success",
-    level
-  });
+  return res.status(200).json({ success: true, data: { level } });
 });

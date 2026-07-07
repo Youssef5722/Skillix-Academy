@@ -75,31 +75,30 @@ export const getSessionContentIfAvailable = catchAsyncError(async (req, res, nex
 
   const contents = await ContentModel.find({ sessionId: session._id });
 
-  res.json({
-    message: "success",
-    session,
-    contents
+  return res.status(200).json({
+    success: true,
+    data: { session, contents }
   });
 });
 
-// export const getSessionContentForStudent = catchAsyncError(async (req, res, next) => {
-//   const { sessionId } = req.params;
+export const getSessionContentForStudent = catchAsyncError(async (req, res, next) => {
+  const { sessionId } = req.params;
 
-//   // ✅ middleware checkEnrollment ضمنيًا تأكد إن الطالب مسجل في الكورس
-//   // ومررنا لينا `req.course` أو `req.session` أو على الأقل سمح بالوصول هنا
+  // ✅ middleware checkEnrollment ضمنيًا تأكد إن الطالب مسجل في الكورس
+  // ومررنا لينا `req.course` أو `req.session` أو على الأقل سمح بالوصول هنا
 
-//   const content = await ContentModel.find({ sessionId })
-//     .select("title description contentType payload order");
+  const content = await ContentModel.find({ sessionId })
+    .select("title description contentType payload order");
 
-//   if (!content || content.length === 0) {
-//     return next(new AppError("No content found for this session", 404));
-//   }
+  if (!content || content.length === 0) {
+    return next(new AppError("No content found for this session", 404));
+  }
 
-//   res.status(200).json({
-//     success: true,
-//     data: content,
-//   });
-// });
+  res.status(200).json({
+    success: true,
+    data: content,
+  });
+});
 
 // Get all content with filtering
 export const getAllContent = catchAsyncError(async (req, res, next) => {
@@ -138,11 +137,9 @@ export const getAllContent = catchAsyncError(async (req, res, next) => {
   .skip(skip)
   .limit(limitNum);
 
-  res.status(200).json({
-    message: 'success',
-    results: content.length,
-    total,
-    data: content
+  return res.status(200).json({
+    success: true,
+    data: { results: content.length, total, content }
   });
 });
 
@@ -161,10 +158,7 @@ export const getContent = catchAsyncError(async (req, res, next) => {
     return next(new AppError('Content not found', 404));
   }
 
-  res.status(200).json({
-    status: 'success',
-    data: content
-  });
+  return res.status(200).json({ success: true, data: content });
 });
 
 // Get session content for students (with enrollment check)
@@ -231,9 +225,7 @@ export const deleteContent = catchAsyncError(async (req, res, next) => {
     return next(new AppError('Content not found', 404));
   }
 
-  res.status(204).json({
-    status: 'success'
-  });
+  return res.status(200).json({ success: true, data: null });
 });
 
 
@@ -260,17 +252,19 @@ export const getContentBySession = catchAsyncError(async (req, res, next) => {
   // ✅ جلب المحتوى مباشرة بدون populate
   const content = await ContentModel.find(filter).sort(sort);
 
-  res.status(200).json({
-    status: "success",
-    session: {
-      id: session._id,
-      title: session.title,
-      courseId: session.courseId,
-      monthId: session.monthId,
-      levelId: session.levelId,
+  return res.status(200).json({
+    success: true,
+    data: {
+      session: {
+        id: session._id,
+        title: session.title,
+        courseId: session.courseId,
+        monthId: session.monthId,
+        levelId: session.levelId,
+      },
+      results: content.length,
+      content,
     },
-    results: content.length,
-    data: content,
   });
 });
 
@@ -337,9 +331,8 @@ export const searchContent = catchAsyncError(async (req, res, next) => {
       .limit(finalLimit);
   }
 
-  res.status(200).json({
-    status: 'success',
-    results: content.length,
-    data: content
+  return res.status(200).json({
+    success: true,
+    data: { results: content.length, content },
   });
 });

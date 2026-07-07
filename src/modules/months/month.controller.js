@@ -73,10 +73,7 @@ export const updateMonth = catchAsyncError(async (req, res, next) => {
 
   await month.save();
 
-  return res.status(200).json({
-    message: 'success',
-    month
-  });
+  return res.status(200).json({ success: true, data: { month } });
 });
 
 // حذف شهر
@@ -89,10 +86,7 @@ export const deleteMonth = catchAsyncError(async (req, res, next) => {
   }
 
   await MonthModel.findByIdAndDelete(id);
-  return res.status(200).json({
-    message: 'success',
-    deletedMonth: month
-  });
+  return res.status(200).json({ success: true, data: { deletedMonth: month } });
 });
 
 // الحصول على أشهر مستوى معين
@@ -110,10 +104,7 @@ export const getMonthsByLevel = catchAsyncError(async (req, res, next) => {
     .select("-__v")
     .sort({ order: 1 });
 
-  res.json({
-    message: "success",
-    months
-  });
+  return res.status(200).json({ success: true, data: { months } });
 });
 
 // الحصول على أشهر كورس معين
@@ -131,10 +122,7 @@ export const getMonthsByCourse = catchAsyncError(async (req, res, next) => {
     .select("-__v")
     .sort({ order: 1 });
 
-  res.json({
-    message: "success",
-    months
-  });
+  return res.status(200).json({ success: true, data: { months } });
 });
 
 // الحصول على شهر بالـ ID
@@ -150,8 +138,5 @@ export const getMonthById = catchAsyncError(async (req, res, next) => {
     return next(new AppError('Month not found', 404));
   }
 
-  res.json({
-    message: "success",
-    month
-  });
+  return res.status(200).json({ success: true, data: { month } });
 });
