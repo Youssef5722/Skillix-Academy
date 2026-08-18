@@ -10,7 +10,7 @@ import { sendEmail } from '../../email/nodemailer.js';
 import util from 'util';
 
 export const register = catchAsyncError(async (req, res, next) => {
-  const { name, email, password, role, phone, dateOfBirth } = req.body;
+  const { name, email, password, role, profilePicture, phone, dateOfBirth } = req.body;
   const normalizedEmail = email.toLowerCase();
 
   // تحقق من البريد الإلكتروني إذا كان الدور هو "admin"
@@ -28,6 +28,7 @@ export const register = catchAsyncError(async (req, res, next) => {
     email: normalizedEmail,
     password: hashed,
     role: role || 'student',
+    profilePicture: "",
     phone,
     dateOfBirth
   });
@@ -132,20 +133,19 @@ export const refresh = catchAsyncError(async (req, res, next) => {
 export const logout = catchAsyncError(async (req, res, next) => {
   const token = req.cookies?.refreshToken;
 
-  // Guard — must have an active session (refresh token cookie) to log out
-  if (!token) return next(new AppError('No active session to log out from', 401));
-
-  try {
-    const decoded = jwt.verify(token, process.env.JWT_REFRESH_SECRET);
-    if (decoded?.id) {
-      const user = await UserModel.findById(decoded.id);
-      if (user) {
-        user.refreshToken = null;
-        await user.save();
+  if (token) {
+    try {
+      const decoded = jwt.verify(token, process.env.JWT_REFRESH_SECRET);
+      if (decoded?.id) {
+        const user = await UserModel.findById(decoded.id);
+        if (user) {
+          user.refreshToken = null;
+          await user.save();
+        }
       }
+    } catch (e) {
+      // إذا كان التوكن غير صالح أو منتهي، تجاهل الخطأ ولا توقف العملية
     }
-  } catch (e) {
-    // إذا كان التوكن غير صالح أو منتهي، تجاهل الخطأ ولا توقف العملية
   }
 
   res.clearCookie('refreshToken', { httpOnly: true, sameSite: 'strict', secure: process.env.NODE_ENV === 'production' });
@@ -169,7 +169,7 @@ export const getUserById = catchAsyncError(async (req, res, next) => {
 });
 
 export const updateUser = catchAsyncError(async (req, res, next) => {
-  const { name, phone, profilePicture, email, password } = req.body;
+  const { name, phone, email, password, currentPassword ,profilePicture } = req.body;
   const userId = req.user.id;
 
   const user = await UserModel.findById(userId);
@@ -177,7 +177,9 @@ export const updateUser = catchAsyncError(async (req, res, next) => {
 
   if (name) user.name = name;
   if (phone) user.phone = phone;
-  if (profilePicture) user.profilePicture = profilePicture;
+  if (req.file) {
+    user.profilePicture = `/uploads/${req.file.filename}`;
+  }
 
   // تعديل البريد الإلكتروني مع إرسال إيميل تأكيد وتحديث emailVerified
 if (email && email !== user.email) {
@@ -191,6 +193,14 @@ if (email && email !== user.email) {
 }
   // تعديل كلمة المرور إذا تم إرسالها
   if (password) {
+    const { currentPassword } = req.body;
+    if (!currentPassword) {
+      return next(new AppError('Current password is required to set a new password', 400));
+    }
+    const isMatch = await bcrypt.compare(currentPassword, user.password);
+    if (!isMatch) {
+      return next(new AppError('Current password is incorrect', 400));
+    }
     user.password = await bcrypt.hash(password, 12);
   }
 

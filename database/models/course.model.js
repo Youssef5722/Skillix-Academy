@@ -26,6 +26,8 @@ const CourseSchema = new Schema({
   prerequisites: [String],
   learningOutcomes: [String],
   tags: [String],
+  subtitle: { type: String, required: false, maxlength: 160 },
+  introVideoId: { type: String, required: false },
   enrollmentCount: { type: Number, default: 0 },
   rating: RatingSub,
   createdBy: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },

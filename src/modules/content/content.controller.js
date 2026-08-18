@@ -10,8 +10,8 @@ export const createContent = catchAsyncError(async (req, res, next) => {
   const { sessionId, contentType, title, description, payload, order } = req.body;
 
   // ✅ تحقق من الحقول الأساسية
-  if (!sessionId || !contentType || !title || !payload,!order) {
-    return next(new AppError("sessionId, contentType, payload, and title are required", 400));
+  if (!sessionId || !contentType || !title || !payload || order === undefined) {
+    return next(new AppError("sessionId, contentType, payload, title and order are required", 400));
   }
 
   // ✅ تأكد إن الـ Session موجودة
@@ -24,10 +24,10 @@ export const createContent = catchAsyncError(async (req, res, next) => {
       }
     }
   });
-  const contentOrder = await ContentModel.findOne({order})
+  const contentOrder = await ContentModel.findOne({ sessionId, order })
   
   if (contentOrder) {
-    return next(new AppError("content order already axist", 401));
+    return next(new AppError("content order already exists in this session", 409));
   }
   if (!session) {
     return next(new AppError("Session not found", 404));
@@ -86,6 +86,19 @@ export const getSessionContentForStudent = catchAsyncError(async (req, res, next
 
   // ✅ middleware checkEnrollment ضمنيًا تأكد إن الطالب مسجل في الكورس
   // ومررنا لينا `req.course` أو `req.session` أو على الأقل سمح بالوصول هنا
+
+  const session = await SessionModel.findById(sessionId);
+  if (!session) {
+    return next(new AppError("Session not found", 404));
+  }
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  if (session.scheduledDate && session.scheduledDate > today) {
+    const readableDate = session.scheduledDate.toDateString();
+    return next(new AppError(`This session will open on ${readableDate}`, 403));
+  }
 
   const content = await ContentModel.find({ sessionId })
     .select("title description contentType payload order");
@@ -196,6 +209,21 @@ export const updateContent = catchAsyncError(async (req, res, next) => {
     updateData.monthId = session.monthId._id;
     updateData.levelId = session.monthId.levelId._id;
     updateData.courseId = session.monthId.levelId.courseId._id;
+  }
+
+  // ✅ Redundancy check for order and sessionId
+  if (updateData.order !== undefined || updateData.sessionId !== undefined) {
+    const existingContent = await ContentModel.findById(id);
+    if (!existingContent) {
+      return next(new AppError("Content not found", 404));
+    }
+    const checkSessionId = updateData.sessionId || existingContent.sessionId;
+    const checkOrder = updateData.order !== undefined ? updateData.order : existingContent.order;
+
+    const conflict = await ContentModel.findOne({ _id: { $ne: id }, sessionId: checkSessionId, order: checkOrder });
+    if (conflict) {
+      return next(new AppError("Content order already exists in this session", 409));
+    }
   }
 
   // ✅ التحديث

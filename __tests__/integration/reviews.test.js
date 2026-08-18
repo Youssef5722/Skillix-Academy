@@ -4,6 +4,7 @@ import app from '../../index.js';
 import { clearAllCollections, createAdmin, createStudent, getToken, createCourse } from '../setup/helpers.js';
 import ReviewModel from '../../database/models/review.model.js';
 import CourseModel from '../../database/models/course.model.js';
+import EnrollmentModel from '../../database/models/enrollment.model.js';
 
 describe('Reviews — Integration', () => {
   beforeEach(async () => {
@@ -16,6 +17,8 @@ describe('Reviews — Integration', () => {
     const token = getToken(student);
     const admin = await createAdmin();
     const course = await createCourse(admin._id);
+
+    await EnrollmentModel.create({ studentId: student._id, courseId: course._id, status: 'active' });
 
     const res = await request(app)
       .post('/api/v1/reviews')
@@ -36,6 +39,8 @@ describe('Reviews — Integration', () => {
     const token = getToken(student);
     const admin = await createAdmin();
     const course = await createCourse(admin._id);
+
+    await EnrollmentModel.create({ studentId: student._id, courseId: course._id, status: 'active' });
 
     await ReviewModel.create({ courseId: course._id, studentId: student._id, rating: 5, review: 'First' });
 

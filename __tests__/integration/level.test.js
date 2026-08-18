@@ -223,4 +223,159 @@ describe('Levels — Integration', () => {
     expect(res.status).toBe(200);
     expect(res.body.data.levels).toBeInstanceOf(Array);
   });
+
+  // ── NEW: Level-chaining date tests ─────────────────────────────────────────
+
+  it('Create 2nd level in same course → sessions start after 1st level\'s last session', async () => {
+    const admin = await createAdmin();
+    const token = getToken(admin);
+    const course = await createCourse(admin._id);
+
+    // Create level 1 (durationMonths: 1)
+    const res1 = await request(app)
+      .post('/api/v1/level')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ ...validLevelPayload, levelNumber: 1, durationMonths: 1, courseId: course._id });
+    expect(res1.status).toBe(201);
+
+    const level1 = await LevelModel.findById(res1.body.data.level._id);
+    expect(level1.endDate).not.toBeNull();
+
+    // Create level 2 (durationMonths: 1)
+    const res2 = await request(app)
+      .post('/api/v1/level')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ ...validLevelPayload, levelNumber: 2, durationMonths: 1, courseId: course._id });
+    expect(res2.status).toBe(201);
+
+    const level2 = await LevelModel.findById(res2.body.data.level._id);
+
+    // Level 2 must start after level 1 ends — no overlap
+    expect(level2.startDate.getTime()).toBeGreaterThan(level1.endDate.getTime());
+
+    // No session in level 2 should have a scheduledDate <= any session in level 1
+    const sessions1 = await SessionModel.find({ levelId: level1._id });
+    const sessions2 = await SessionModel.find({ levelId: level2._id });
+    const lastDateL1 = Math.max(...sessions1.map(s => new Date(s.scheduledDate).getTime()));
+    const firstDateL2 = Math.min(...sessions2.map(s => new Date(s.scheduledDate).getTime()));
+    expect(firstDateL2).toBeGreaterThan(lastDateL1);
+  });
+
+  it('Delete middle level → subsequent level is re-scheduled without gap', async () => {
+    const admin = await createAdmin();
+    const token = getToken(admin);
+    const course = await createCourse(admin._id);
+
+    // Create levels 1, 2, 3 (1 month each)
+    for (const num of [1, 2, 3]) {
+      const r = await request(app)
+        .post('/api/v1/level')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ ...validLevelPayload, levelNumber: num, durationMonths: 1, courseId: course._id });
+      expect(r.status).toBe(201);
+    }
+
+    const level1 = await LevelModel.findOne({ courseId: course._id, levelNumber: 1 });
+    const level2 = await LevelModel.findOne({ courseId: course._id, levelNumber: 2 });
+    const level3Before = await LevelModel.findOne({ courseId: course._id, levelNumber: 3 });
+
+    // Delete level 2
+    const delRes = await request(app)
+      .delete(`/api/v1/level/${level2._id}`)
+      .set('Authorization', `Bearer ${token}`);
+    expect(delRes.status).toBe(200);
+
+    // Level 2 should be gone
+    expect(await LevelModel.findById(level2._id)).toBeNull();
+
+    // Level 3 should still exist and be re-scheduled
+    const level3After = await LevelModel.findById(level3Before._id);
+    expect(level3After).not.toBeNull();
+
+    // Level 3's new startDate must be the day after Level 1's endDate
+    const expectedStart = new Date(level1.endDate);
+    expectedStart.setDate(expectedStart.getDate() + 1);
+    // Compare date-only (ignore time-of-day)
+    expect(level3After.startDate.toDateString()).toBe(expectedStart.toDateString());
+
+    // Level 3's first session must be after level 1's last session
+    const sessions1 = await SessionModel.find({ levelId: level1._id });
+    const sessions3 = await SessionModel.find({ levelId: level3After._id });
+    expect(sessions3.length).toBe(8); // 1 month * 8 sessions
+    const lastDateL1 = Math.max(...sessions1.map(s => new Date(s.scheduledDate).getTime()));
+    const firstDateL3 = Math.min(...sessions3.map(s => new Date(s.scheduledDate).getTime()));
+    expect(firstDateL3).toBeGreaterThan(lastDateL1);
+  });
+
+  it('GET /api/v1/level/course/:courseId — returns levels with nested months and sessions', async () => {
+    const admin = await createAdmin();
+    const adminToken = getToken(admin);
+    const course = await createCourse(admin._id);
+    await request(app)
+      .post('/api/v1/level')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ ...validLevelPayload, courseId: course._id });
+
+    const student = await createStudent();
+    const studentToken = getToken(student);
+    const EnrollmentModel = (await import('../../database/models/enrollment.model.js')).default;
+    await EnrollmentModel.create({
+      studentId: student._id,
+      courseId: course._id,
+      status: 'active'
+    });
+
+    const res = await request(app)
+      .get(`/api/v1/level/course/${course._id}`)
+      .set('Authorization', `Bearer ${studentToken}`);
+    
+    console.log("=== JSON EXAMPLE FOR USER ===");
+    console.log(JSON.stringify(res.body, null, 2));
+    
+    expect(res.status).toBe(200);
+    expect(res.body.data.levels).toBeInstanceOf(Array);
+    expect(res.body.data.levels.length).toBeGreaterThan(0);
+    
+    const level = res.body.data.levels[0];
+    expect(level.months).toBeInstanceOf(Array);
+    expect(level.months.length).toBeGreaterThan(0);
+    
+    const month = level.months[0];
+    expect(month.sessions).toBeInstanceOf(Array);
+    expect(month.sessions.length).toBeGreaterThan(0);
+    
+    const session = month.sessions[0];
+    expect(session).toHaveProperty('scheduledDate');
+    expect(session).toHaveProperty('_id');
+    expect(session).toHaveProperty('title');
+    expect(session).toHaveProperty('sessionNumber');
+  });
+
+  it('Create level — check month and session orders are correctly and sequentially generated', async () => {
+    const admin = await createAdmin();
+    const token = getToken(admin);
+    const course = await createCourse(admin._id);
+
+    const res = await request(app)
+      .post('/api/v1/level')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ ...validLevelPayload, courseId: course._id });
+
+    expect(res.status).toBe(201);
+    const createdLevel = res.body.data.level;
+
+    // Check months order
+    const months = await MonthModel.find({ levelId: createdLevel._id }).sort({ monthNumber: 1 });
+    expect(months.length).toBeGreaterThan(0);
+    months.forEach((month, index) => {
+      expect(month.order).toBe(index);
+    });
+
+    // Check sessions order for the first month
+    const sessions = await SessionModel.find({ monthId: months[0]._id }).sort({ sessionNumber: 1 });
+    expect(sessions.length).toBeGreaterThan(0);
+    sessions.forEach((session, index) => {
+      expect(session.order).toBe(index);
+    });
+  });
 });

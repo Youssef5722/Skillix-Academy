@@ -4,10 +4,11 @@ import { AppError } from '../../utils/appError.js';
 
 // POST / — Create or update progress (student's own only)
 export const upsertProgress = catchAsyncError(async (req, res, next) => {
-  const { contentId, courseId, status, progress, timeSpent } = req.body;
+  const { contentId, courseId, sessionId, status, progress, timeSpent } = req.body;
   const studentId = req.user._id;
 
   const update = { courseId };
+  if (sessionId !== undefined) update.sessionId = sessionId;
   if (status !== undefined) update.status = status;
   if (progress !== undefined) update.progress = progress;
   if (timeSpent !== undefined) update.timeSpent = timeSpent;

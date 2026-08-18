@@ -99,14 +99,42 @@ describe('Content — Integration', () => {
     expect(res.body.data.content.length).toBe(1);
   });
 
-  it('GET /api/v1/content/session/:id/student — enrolled student after scheduledDate → 200', async () => {
-    const { studentToken, session, levelId } = await setupData(true); // pastDate = true
-    await ContentModel.create({ sessionId: session._id, levelId, title: 'Test Content', contentType: 'text', payload: { textContent: 'Test' }, order: 1 });
-    const res = await request(app)
-      .get(`/api/v1/content/session/${session._id}/student`)
-      .set('Authorization', `Bearer ${studentToken}`);
-    expect(res.status).toBe(200);
-    expect(res.body.data).toBeInstanceOf(Array);
+  describe('GET /api/v1/content/session/:id/student', () => {
+    it('enrolled student + past/today scheduledDate → 200', async () => {
+      const { studentToken, session, levelId } = await setupData(true); // pastDate = true
+      await ContentModel.create({ sessionId: session._id, levelId, title: 'Test Content', contentType: 'text', payload: { textContent: 'Test' }, order: 1 });
+      const res = await request(app)
+        .get(`/api/v1/content/session/${session._id}/student`)
+        .set('Authorization', `Bearer ${studentToken}`);
+      expect(res.status).toBe(200);
+      expect(res.body.data).toBeInstanceOf(Array);
+    });
+
+    it('enrolled student + future scheduledDate → 403', async () => {
+      const { studentToken, session, levelId } = await setupData(false); 
+      // Force future date
+      session.scheduledDate = new Date(Date.now() + 24 * 60 * 60 * 1000); // tomorrow
+      await session.save();
+
+      await ContentModel.create({ sessionId: session._id, levelId, title: 'Test Content', contentType: 'text', payload: { textContent: 'Test' }, order: 1 });
+      const res = await request(app)
+        .get(`/api/v1/content/session/${session._id}/student`)
+        .set('Authorization', `Bearer ${studentToken}`);
+      expect(res.status).toBe(403);
+      expect(res.body.message).toMatch(/This session will open on/);
+    });
+
+    it('non-enrolled student → 403', async () => {
+      const { session, levelId } = await setupData(true);
+      const student2 = await createStudent({ email: `student2_${Date.now()}@test.com` });
+      const student2Token = getToken(student2);
+      await ContentModel.create({ sessionId: session._id, levelId, title: 'Test Content', contentType: 'text', payload: { textContent: 'Test' }, order: 1 });
+      
+      const res = await request(app)
+        .get(`/api/v1/content/session/${session._id}/student`)
+        .set('Authorization', `Bearer ${student2Token}`);
+      expect(res.status).toBe(403);
+    });
   });
 
   it('GET /api/v1/content/search?q=test — admin searches → 200', async () => {
@@ -175,5 +203,114 @@ describe('Content — Integration', () => {
     
     expect(res.status).toBe(200);
     expect(res.body.data.contents).toBeInstanceOf(Array);
+  });
+
+  describe('Order validation', () => {
+    it('allows creating content with same order in different sessions', async () => {
+      const { adminToken, session, levelId } = await setupData();
+      
+      // Use another auto-generated session
+      const sessions = await SessionModel.find({ levelId });
+      const session2 = sessions[1];
+
+      // Create content in session 1 with order 1
+      const res1 = await request(app)
+        .post('/api/v1/content')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          sessionId: session._id,
+          levelId,
+          contentType: 'text',
+          title: 'Text 1',
+          order: 1,
+          payload: { textContent: 'Hello 1' }
+        });
+      expect(res1.status).toBe(201);
+
+      // Create content in session 2 with order 1
+      const res2 = await request(app)
+        .post('/api/v1/content')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          sessionId: session2._id,
+          levelId,
+          contentType: 'text',
+          title: 'Text 2',
+          order: 1,
+          payload: { textContent: 'Hello 2' }
+        });
+      expect(res2.status).toBe(201);
+    });
+
+    it('rejects creating content with same order in same session with 409', async () => {
+      const { adminToken, session, levelId } = await setupData();
+
+      // Create content in session 1 with order 1
+      await request(app)
+        .post('/api/v1/content')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          sessionId: session._id,
+          levelId,
+          contentType: 'text',
+          title: 'Text 1',
+          order: 1,
+          payload: { textContent: 'Hello 1' }
+        });
+
+      // Try to create another content in session 1 with order 1
+      const res2 = await request(app)
+        .post('/api/v1/content')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          sessionId: session._id,
+          levelId,
+          contentType: 'text',
+          title: 'Text 2',
+          order: 1,
+          payload: { textContent: 'Hello 2' }
+        });
+      expect(res2.status).toBe(409);
+    });
+
+    it('rejects updating content to an order that already exists in the same session', async () => {
+      const { adminToken, session, levelId } = await setupData();
+
+      // Create content 1 with order 1
+      const res1 = await request(app)
+        .post('/api/v1/content')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          sessionId: session._id,
+          levelId,
+          contentType: 'text',
+          title: 'Text 1',
+          order: 1,
+          payload: { textContent: 'Hello 1' }
+        });
+      
+      // Create content 2 with order 2
+      const res2 = await request(app)
+        .post('/api/v1/content')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          sessionId: session._id,
+          levelId,
+          contentType: 'text',
+          title: 'Text 2',
+          order: 2,
+          payload: { textContent: 'Hello 2' }
+        });
+        
+      const content2Id = res2.body.data._id;
+
+      // Update content 2 to order 1
+      const resUpdate = await request(app)
+        .patch(`/api/v1/content/${content2Id}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ order: 1 });
+        
+      expect(resUpdate.status).toBe(409);
+    });
   });
 });

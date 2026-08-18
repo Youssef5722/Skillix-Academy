@@ -18,6 +18,9 @@ export const createCourseSchema = Joi.object({
   prerequisites: Joi.array().items(Joi.string()).default([]),
   learningOutcomes: Joi.array().items(Joi.string()).default([]),
   tags: Joi.array().items(Joi.string()).default([]),
+  subtitle: Joi.string().max(160).allow('', null).optional(),
+  introVideoId: Joi.string().allow('', null).optional(),
+  isActive: Joi.boolean().default(true).optional(),
   startDate: Joi.date()
     .iso() // يتحقق من أن التاريخ بصيغة ISO
     .min('now') // لا يسمح بتاريخ قبل اليوم
@@ -74,5 +77,11 @@ export const updateCourseSchema = Joi.object({
     .messages({
       'array.length': 'You must specify exactly 2 days per week (2 days × 4 weeks = 8 sessions/month).',
       'number.base': 'يجب أن تكون أيام الأسبوع أرقاماً بين 0 و6.'
-    })
+    }),
+  startDate: Joi.date().iso().optional(),
+  endDate: Joi.date().iso().greater(Joi.ref('startDate')).optional(),
+  isActive: Joi.boolean().optional(),
+  subtitle: Joi.string().max(160).allow('', null).optional(),
+  introVideoId: Joi.string().allow('', null).optional(),
+  meta: Joi.object().optional()
 });

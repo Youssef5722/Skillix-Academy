@@ -14,20 +14,24 @@ export const createCourse = catchAsyncError(async (req, res, next) => {
     difficulty,
     price,
     currency,
+    isActive,
     instructor,
     prerequisites,
     learningOutcomes,
     startDate,
     endDate,
     tags,
+    subtitle,
+    introVideoId,
     allowedDays,
     meta
   } = req.body;
 
-  // تنقية المدخلات من أي محتوى ضار
   const sanitizedDescription = description ? DOMPurify.sanitize(description) : '';
   const sanitizedTitle = DOMPurify.sanitize(title);
   const sanitizedCategory = category ? DOMPurify.sanitize(category) : '';
+  const sanitizedSubtitle = subtitle ? DOMPurify.sanitize(subtitle) : '';
+  const sanitizedIntroVideoId = introVideoId ? DOMPurify.sanitize(introVideoId) : '';
   const sanitizedPrerequisites = prerequisites ? prerequisites.map(p => DOMPurify.sanitize(p)) : [];
   const sanitizedLearningOutcomes = learningOutcomes ? learningOutcomes.map(l => DOMPurify.sanitize(l)) : [];
   const sanitizedTags = tags ? tags.map(t => DOMPurify.sanitize(t)) : [];
@@ -59,10 +63,13 @@ export const createCourse = catchAsyncError(async (req, res, next) => {
     difficulty,
     price,
     currency,
+    isActive: isActive !== undefined ? isActive : true,
     instructor: instructorData,
     prerequisites: sanitizedPrerequisites,
     learningOutcomes: sanitizedLearningOutcomes,
     tags: sanitizedTags,
+    subtitle: sanitizedSubtitle,
+    introVideoId: sanitizedIntroVideoId,
     startDate,
     endDate,
     allowedDays,
@@ -80,10 +87,21 @@ export const updateCourse = catchAsyncError(async (req, res, next) => {
     title,
     slug,
     description,
+    thumbnail,
     category,
+    difficulty,
+    price,
+    currency,
+    isActive,
+    instructor,
     prerequisites,
     learningOutcomes,
     tags,
+    subtitle,
+    introVideoId,
+    startDate,
+    endDate,
+    meta,
     allowedDays
   } = req.body;
 
@@ -94,9 +112,20 @@ export const updateCourse = catchAsyncError(async (req, res, next) => {
 
   
   // تنقية المدخلات
-  if (title) course.title = DOMPurify.sanitize(title);
-  if (description) course.description = DOMPurify.sanitize(description);
-  if (category) course.category = DOMPurify.sanitize(category);
+  if (title !== undefined) course.title = DOMPurify.sanitize(title);
+  if (description !== undefined) course.description = description ? DOMPurify.sanitize(description) : '';
+  if (category !== undefined) course.category = DOMPurify.sanitize(category);
+  if (subtitle !== undefined) course.subtitle = subtitle ? DOMPurify.sanitize(subtitle) : '';
+  if (introVideoId !== undefined) course.introVideoId = introVideoId ? DOMPurify.sanitize(introVideoId) : '';
+  if (thumbnail !== undefined) course.thumbnail = thumbnail;
+  if (difficulty !== undefined) course.difficulty = difficulty;
+  if (price !== undefined) course.price = price;
+  if (currency !== undefined) course.currency = currency;
+  if (isActive !== undefined) course.isActive = isActive;
+  if (instructor !== undefined) course.instructor = instructor;
+  if (startDate !== undefined) course.startDate = startDate;
+  if (endDate !== undefined) course.endDate = endDate;
+  if (meta !== undefined) course.meta = meta;
   if (prerequisites) course.prerequisites = prerequisites.map(p => DOMPurify.sanitize(p));
   if (learningOutcomes) course.learningOutcomes = learningOutcomes.map(l => DOMPurify.sanitize(l));
   if (tags) course.tags = tags.map(t => DOMPurify.sanitize(t));
@@ -134,7 +163,7 @@ export const deleteCourse = catchAsyncError(async (req, res, next) => {
 export const getAllCourses = catchAsyncError(async (req, res, next) => {
   const courses = await CourseModel.find({})
     .populate('createdBy', 'name -_id')
-    .select("-_id -createdAt -updatedAt -__v -instructor.id");
+    .select("-createdAt -updatedAt -__v -instructor.id");
 
   return res.status(200).json({ success: true, data: { courses } });
 });

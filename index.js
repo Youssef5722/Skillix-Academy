@@ -35,6 +35,9 @@ app.use(cors({
 }))
 app.use(express.json())
 
+// Serve uploaded static files
+app.use('/uploads', express.static('uploads'))
+
 // HTTP request logging — dev only
 if (process.env.NODE_ENV !== 'production') {
   app.use(morgan('dev'));

@@ -85,9 +85,39 @@ courseRouter.get('/:id', getCourseId);
  *               description:
  *                 type: string
  *                 example: Learn Node.js from scratch
+ *               thumbnail:
+ *                 type: string
+ *                 example: https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSRWf3LdalZsfKmE1IftEe7VtGCATTvnb8U1eMh67-JLw&s=10
+ *               subtitle:
+ *                 type: string
+ *                 example: Master the backend
+ *               introVideoId:
+ *                 type: string
+ *                 example: dQw4w9WgXcQ
+ *               isActive:
+ *                 type: boolean
+ *                 example: true
  *               category:
  *                 type: string
  *                 example: programming
+ *               difficulty:
+ *                 type: string
+ *                 example: beginner
+ *               prerequisites:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *                 example: ["Basic HTML", "Understanding of Web"]
+ *               learningOutcomes:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *                 example: ["Build a full-stack app", "Deploy to production"]
+ *               tags:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *                 example: ["nodejs", "backend", "api"]
  *               price:
  *                 type: number
  *                 example: 100
@@ -106,7 +136,7 @@ courseRouter.get('/:id', getCourseId);
  *                 type: array
  *                 items:
  *                   type: number
- *                 example: [1, 3, 5]
+ *                 example: [1, 3]
  *     responses:
  *       201:
  *         description: Course created successfully
@@ -137,6 +167,39 @@ courseRouter.post('/',protect ,adminOnly, validate(createCourseSchema), createCo
  *               title:
  *                 type: string
  *                 example: Node.js Advanced
+ *               subtitle:
+ *                 type: string
+ *                 example: Master the backend
+ *               introVideoId:
+ *                 type: string
+ *                 example: dQw4w9WgXcQ
+ *               isActive:
+ *                 type: boolean
+ *                 example: true
+ *               category:
+ *                 type: string
+ *                 example: programming
+ *               difficulty:
+ *                 type: string
+ *                 example: beginner
+ *               prerequisites:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *                 example: ["Basic HTML", "Understanding of Web"]
+ *               learningOutcomes:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *                 example: ["Build a full-stack app", "Deploy to production"]
+ *               tags:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *                 example: ["nodejs", "backend", "api"]
+ *               price:
+ *                 type: number
+ *                 example: 100
  *     responses:
  *       200:
  *         description: Course updated

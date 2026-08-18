@@ -63,7 +63,7 @@ const baseSessionSchema = {
       'string.min': 'Each objective must be at least 5 characters',
       'string.max': 'Each objective cannot exceed 200 characters'
     }),
-  order: Joi.number().integer().min(1).max(8).optional()
+  order: Joi.number().integer().min(0).optional()
     .messages({
       'number.base': 'Order must be a number',
       'number.integer': 'Order must be an integer',

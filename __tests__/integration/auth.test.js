@@ -86,11 +86,11 @@ describe('Auth & Users — Integration', () => {
     expect([400, 401]).toContain(res.status);
   });
 
-  it('POST /api/v1/user/login — unverified email → 400 or 401', async () => {
+  it('POST /api/v1/user/login — unverified email → 403', async () => {
     await createStudent({ email: 'unverifiedlogin@test.com', password: await bcrypt.hash('Login123!', 12), emailVerified: false });
     const res = await request(app).post('/api/v1/user/login').send({ email: 'unverifiedlogin@test.com', password: 'Login123!' });
     
-    expect([400, 401]).toContain(res.status);
+    expect(res.status).toBe(403);
   });
 
   it('POST /api/v1/user/login — rate limit (9th request) → 429', async () => {

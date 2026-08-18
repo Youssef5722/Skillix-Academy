@@ -34,7 +34,9 @@ export const updateSchema = Joi.object({
     .messages({
       'string.pattern.base': 'Password must be at least 8 characters, include letters and numbers'
     }),
+  currentPassword: Joi.string().optional(),
   role: Joi.string().valid('admin', 'student'),
+  profilePicture : Joi.string().uri().allow('', null),
   phone: Joi.string().pattern(phoneRegex)
     .optional()
     .messages({

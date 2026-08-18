@@ -1,6 +1,6 @@
 # PROJECT_STATUS.md — Sillix Academy Backend
 
-> Last Updated: 2026-07-04
+> Last Updated: 2026-08-18
 
 ---
 
@@ -389,6 +389,51 @@ Error responses unchanged — still flow through AppError + errMiddleware.
 | `src/modules/content/content.controller.js` | C | All non-standard responses unified |
 | `src/modules/enrollment/enrollment.controller.js` | C | Added explicit status(200) to all res.json() calls |
 
+## Sprint 6 — Level Sequencing Fix
+- Fixed the scheduledDate definition in session.model.js (it was incorrect, now correct)
+- Modified createLevel: Each new level now starts from the end of the last level in the same course (not from a fixed course.startDate), and level.endDate is now calculated and stored
+- Modified deleteLevel: Automatically reschedules all levels after any deleted level, with a documented warning that any contentProgress associated with older sessions will be lost (orphaned) — intentional and approved behavior
+- New tests in level.test.js covering the correct sequence and rescheduling upon deletion
+
+## Sprint 7 — Full Curriculum + Content Time Lock
+- Critical Fix: GET /level/course/:courseId (and GET /level/slug/:slug) was returning Levels only, excluding Months/Sessions. This has been modified to restore a complete nested tree, levels[].months[].sessions[], in a single call, with a scheduledDate at the session level.
+- `getSessionContentForStudent` has been modified in content.controller.js: Added scheduledDate checking—if the session time hasn't arrived yet, it will be rejected with a 403 error and a message indicating the date. If the scheduledDate is not present, the content is always considered available.
+- `upsertProgress` has been modified in contentProgress.controller.js and contentProgress.validation.js: Added optional sessionId acceptance and storage (previously present in the model but not stored).
+
+## Sprint 8 — Fixed the order system (Level/Month/Session/Content)
+- Fixed a bug in `createContent`: Order duplication checking was performed at the entire database level instead of the session level (preventing valid scenarios like the same order in different sessions). Fixed to match the actual compound index {sessionId, order}
+- Fixed a bug (comma operator) in the required fields condition in createContent that was ignoring the payload check
+- Added the same context-limited redundancy check in updateContent
+- Corrected error code from 401 to 409 (Conflict) in case of order duplication
+- Fixed: Months and sessions automatically generated from createLevel were all order: 0 (no actual value) — fixed to take a correct sequential order (0, 1, 2...) that matches monthNumber/sessionNumber
+- Updated Joi validation (session.validation.js) from min(1) to min(0) to match zero numbering
+- New tests covering: order duplication allowed between different sessions, prohibited within the same session (409), the same prohibition during updates, and correct order for automatic generation
+- Additional fix in test suite: test "non-enrolled student → 403" in content.test.js was Fails due to duplicate email between two consecutive calls to createStudent() with the same static email address — fixed with a unique dynamic email address.
+
+## ✅ Sprint 9 — Known Test Failures Fix (COMPLETE)
+
+3 known test failures fixed, leaving only intermittent test issues.
+
+| # | Task | File | Status |
+|---|---|---|---|
+| 1 | Fix logout idempotent logic | `user.controller.js` | ✅ Done |
+| 2 | Correct expectation for unverified email login | `auth.test.js` | ✅ Done |
+| 3 | Add required active enrollment before review | `reviews.test.js` | ✅ Done |
+
+### Change Details
+
+**#1 — Controller Fix** (`user.controller.js`)
+- Logout correctly clears cookies without throwing `401` when no active session (token) is found. It's now idempotent.
+
+**#2 — Test Fix** (`auth.test.js`)
+- Unverified login correctly expects `403` instead of `400` or `401`.
+
+**#3 — Test Fix** (`reviews.test.js`)
+- Submitting reviews now has `EnrollmentModel.create({ ... })` executing first so the user has an active enrollment.
+
+## Current Open Items
+- `systemSettings.test.js`: fails intermittently (flaky) on runtime The full suite always succeeds on a single run—most likely due to a problem with isolating test data between suites, not the code itself. This requires separate investigation.
+
 ---
 
 ## 📊 Overall Progress
@@ -400,5 +445,9 @@ Error responses unchanged — still flow through AppError + errMiddleware.
 | Sprint 3 | Missing APIs (Reviews, Notifications, Progress, Settings) | ✅ Complete |
 | Sprint 4 | Data Sync (lastLogin, counters, cascade delete) | ✅ Complete |
 | Sprint 5 | Cleanup & Quality (rename, typos, format, logging) | ✅ Complete |
+| Sprint 6 | Level Sequencing Fix | ✅ Complete |
+| Sprint 7 | Full Curriculum + Content Time Lock | ✅ Complete |
+| Sprint 8 | Order System & Bug Fixes | ✅ Complete |
+| Sprint 9 | Known Test Failures Fix | ✅ Complete |
 
-**🎉 Estimated overall completion: 100%** — Sillix Academy backend is complete and ready for delivery.
+**🚧 Estimated overall progress: Near Completion** — Sillix Academy backend is mostly complete and functional. The final step is resolving the remaining flaky test issues.

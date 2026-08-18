@@ -1,5 +1,6 @@
 import ReviewModel from '../../../database/models/review.model.js';
 import CourseModel from '../../../database/models/course.model.js';
+import EnrollmentModel from '../../../database/models/enrollment.model.js';
 import { catchAsyncError } from '../../utils/catchAsyncError.js';
 import { AppError } from '../../utils/appError.js';
 
@@ -19,6 +20,16 @@ const recalculateCourseRating = async (courseId) => {
 export const createReview = catchAsyncError(async (req, res, next) => {
   const { courseId, rating, review } = req.body;
   const studentId = req.user._id;
+
+  const enrollment = await EnrollmentModel.findOne({
+    studentId,
+    courseId,
+    status: { $in: ['active', 'completed'] }
+  });
+
+  if (!enrollment) {
+    return next(new AppError("You must be enrolled in this course to leave a review", 403));
+  }
 
   const existingReview = await ReviewModel.findOne({ studentId, courseId });
   if (existingReview) {

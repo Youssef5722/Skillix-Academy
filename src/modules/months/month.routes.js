@@ -37,7 +37,7 @@ const monthRouter = express.Router();
  *             properties:
  *               title:
  *                 type: string
- *                 example: Month 1
+ *                 example: javaScript
  *               levelId:
  *                 type: string
  *                 example: 60d21b4667d0d8992e610c85
@@ -47,6 +47,35 @@ const monthRouter = express.Router();
  *               monthNumber:
  *                 type: number
  *                 example: 1
+ *               description:
+ *                  type: string
+ *                  example: Learn basic programming concepts, variables, loops, and conditionals
+ *               objectives:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *                 example:
+ *                   - "Understanding variables and data types"
+ *                   - "Writing conditional statements (if-else)"
+ *                   - "Using loops for iteration"
+ *                   - "Basic debugging techniques"
+ *               order:
+ *                 type: number
+ *                 example: 1
+ *               isActive:
+ *                 type: boolean
+ *                 example: true
+ *               startDate:
+ *                 type: string
+ *                 format: date
+ *                 example: 2026-08-01
+ *               endDate:
+ *                 type: string
+ *                 format: date
+ *                 example: 2026-08-31
+ *               sessionsCount:
+ *                 type: number
+ *                 example: 8
  *     responses:
  *       201:
  *         description: Month created

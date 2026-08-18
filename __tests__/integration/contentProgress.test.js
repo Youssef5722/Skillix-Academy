@@ -38,6 +38,27 @@ describe('ContentProgress — Integration', () => {
     expect(progressInDb.status).toBe('completed');
   });
 
+  it('POST /api/v1/progress — saves sessionId correctly if provided', async () => {
+    const student = await createStudent();
+    const token = getToken(student);
+
+    const res = await request(app)
+      .post('/api/v1/progress')
+      .set('Authorization', `Bearer ${token}`)
+      .send(validProgressPayload);
+
+    expect(res.status).toBe(200);
+
+    const progressInDb = await ContentProgressModel.findOne({
+      studentId: student._id,
+      contentId: validProgressPayload.contentId
+    });
+    
+    expect(progressInDb).not.toBeNull();
+    expect(progressInDb.sessionId.toString()).toBe(validProgressPayload.sessionId);
+  });
+
+
   it('POST /api/v1/progress — same contentId updates (upsert) → 200', async () => {
     const student = await createStudent();
     const token = getToken(student);

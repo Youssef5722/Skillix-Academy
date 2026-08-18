@@ -6,6 +6,7 @@ import loginLimiter from '../../middlewares/rateLimit.js';
 import { adminOnly, protect } from '../../middlewares/auth.js';
 import { validate } from '../../middlewares/validation.js';
 import { loginSchema, registerSchema, updateSchema } from './user.validation.js';
+import upload from '../../middlewares/upload.js';
 
 const userRouter = express.Router();
 /**
@@ -219,7 +220,7 @@ userRouter.get('/:id', protect, adminOnly, getUserById);
  *       200:
  *         description: User updated successfully
  */
-userRouter.put('/', protect,validate(updateSchema), updateUser);
+userRouter.put('/', protect, upload.single('profilePicture'), validate(updateSchema), updateUser);
 
 /**
  * @swagger

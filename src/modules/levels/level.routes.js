@@ -31,10 +31,24 @@ const levelRouter = express.Router();
  *                 example: 1
  *               title:
  *                 type: string
- *                 example: Level 1
+ *                 example: Introduction to Programming
+ *               description:
+ *                 type: string
+ *                 example: Basic concepts of programming and problem-solving
+ *               objectives:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *                 example:
+ *                   - "MVC pattern in node"
+ *                   - "ORM and models"
+ *                   - "Authentication and authorization"
+ *               order:
+ *                 type: number
+ *                 example: 1
  *               durationMonths:
  *                 type: number
- *                 example: 3
+ *                 example: 1
  *     responses:
  *       201:
  *         description: Level created
